@@ -10,7 +10,12 @@ Ein Puzzle-Spiel für den Browser, gemacht fürs Handy: Tippe auf Gruppen gleich
 
 - Vier Welten mit je 10 Leveln, danach endlos weiter
 - Zwölf Stab-Rätsel: Stäbe in der richtigen Reihenfolge ziehen, mit Lava, Wasser, Gold, Felsen und Schleimmonstern
-- Spezialsteine: Rakete (ab 5 Blöcken), Bombe (ab 7), Regenbogenkugel (ab 9), auch kombinierbar
+- Boss-Kämpfe in drei Phasen am Ende jeder Welt
+- Geisterschloss: zehn Bonuslevel mit Kerzen und Spukblöcken, ab 20 Sternen
+- Tagesrätsel: jeden Tag ein neues Feld mit begrenzten Zügen; das Spiel löst es vorher selbst, damit es immer schaffbar ist
+- 15 Erfolge und 8 Kostüme für den König
+- Spezialsteine: Rakete (ab 5 Blöcken), Bombe (ab 7), Regenbogenkugel (ab 9) und Brieftaube (4 im Quadrat), alle kombinierbar
+- Steuerung: Tippen oder Maus; Tastatur mit Pfeiltasten, Enter, 1 bis 3 (Booster), P (Pause) und R (Neustart)
 - Hindernisse: Holzkisten, Eisenkisten, Eis und Schleim
 - Booster: Hammer, Dynamit, Eiszeit
 - Münzen, Sterne, Musik und Soundeffekte
@@ -23,5 +28,7 @@ Ein Puzzle-Spiel für den Browser, gemacht fürs Handy: Tippe auf Gruppen gleich
 | `index.html` | Seitengerüst |
 | `style.css` | Karte, Menüs und Leisten |
 | `art.js` | Welten, Schachtformen und alle Zeichnungen (Canvas) |
+| `bosses.js` | Bosse, Geister und Kostüme (Zeichnungen) |
 | `pins.js` | Stab-Rätsel: Karten, Regeln und Zeichnungen |
-| `game.js` | Spiellogik, Geröll, Level, Ton und Steuerung |
+| `game.js` | Spiellogik, Geröll, Level, Boss-Regeln und Ton |
+| `meta.js` | Erfolge, Garderobe, Tagesrätsel, Maus und Tastatur, Start |

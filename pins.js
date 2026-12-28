@@ -202,7 +202,7 @@ function pinView(w,h){const[a,b]=pinRows,need=(b-a)*2+3;s=Math.min(w/(W+2),h/(ne
 const psol=new Uint8Array(W*H);
 
 function startPins(n){
-  pn=n;const L=PINS[n-1];theme=THEMES[((n-1)/3|0)%4];screen_='pins';state='play';paused=false;
+  pn=n;selPin=null;daily=null;boss=null;const L=PINS[n-1];theme=THEMES[((n-1)/3|0)%4];screen_='pins';state='play';paused=false;
   let m=L.m.trim().split('\n');const pad=32-m.length-1,top=Math.ceil(pad/2);pmap=[...Array(top).fill(FULL),...m,...Array(pad-top+1).fill(FULL)];pinRows=[top-1,top+m.length+1];
   grid=new Array(W*H).fill(null);grains=[];parts=[];fx=[];jobs=[];board=[];reserve=0;msg=null;shake=flash=0;freeze=0;tool=null;ended=0;acc=0;
   psol.fill(0);mons=[];exit=null;got=goldAll=calmT=stuckT=0;cause='';const P={};
@@ -218,7 +218,7 @@ function startPins(n){
     const y=a[1]*2+1,x=a[0]*2+1,l=a[0]*2,r=b[0]*2+2;
     return{id,cells:c,side,off:0,seg:side==='u'?[x,b[1]*2+1.6,x,a[1]*2-2.2]:side==='l'?[r-.4,y,l-2.6,y]:[l+.4,y,r+2.6,y]}});
   if(sim)return;
-  applyTheme();$('lv').textContent='Stäbe '+n;$('stars').hidden=true;$('map').hidden=true;$('game').hidden=false;$('ov').hidden=true;$('game').querySelector('main').classList.remove('danger');
+  applyTheme();$('lv').textContent='Stäbe '+n;$('stars').hidden=true;$('bar').classList.remove('hp');$('map').hidden=true;$('game').hidden=false;$('ov').hidden=true;$('game').querySelector('main').classList.remove('danger');
   $('boost').innerHTML='<button class="bo wide" id="again">Neu starten</button>';store();size();
   if(L.tip&&!save.pstars[n])dialog({title:L.tip[0],text:L.tip[1],pic:PICS[L.tip[2]],btn:[['Los geht’s',()=>{}]]})}
 
@@ -226,9 +226,11 @@ function pull(p){
   if(p.out||state!=='play'||!exit&&got>=need)return;p.out=1;stuckT=0;calmT=0;
   for(const[i,j]of p.cells)for(let k=0;k<4;k++)psol[(j*2+(k>>1))*W+i*2+(k&1)]=0;
   if(!sim&&ac&&save.sfx){hiss(.18,2500,7000,.2);tone(500,.2,'triangle',1100,.1)}}
-function tapPins(x,y){let b=null,d=2.8;
+let selPin=null;
+function nearPin(x,y){let b=null,d=2.8;
   for(const p of pins){if(p.out)continue;const[a,e,c,f]=p.seg,n=(c-a)**2+(f-e)**2,t=Math.max(0,Math.min(1.12,((x-a)*(c-a)+(y-e)*(f-e))/n)),q=Math.hypot(x-a-t*(c-a),y-e-t*(f-e));if(q<d){d=q;b=p}}
-  if(b)pull(b)}
+  return b}
+const tapPins=(x,y)=>{const b=nearPin(x,y);if(b)pull(b)};
 
 // ---------- king and monsters ----------
 const clear=(a,x,y)=>{for(let j=y-a.h;j<y;j++)for(let i=x-2;i<x+2;i++)if(i<0||i>=W||j<0||j>=H||psol[j*W+i])return false;return true};
@@ -287,7 +289,7 @@ const LOST={fire:['Zu heiß!','Die Lava hat den König erwischt.'],slime:['Versc
 function pinEnd(win,why=''){
   state=win?'win':'lose';cause=why;if(sim)return;
   if(win){const q=goldAll?got/goldAll:1,st=q>=.9?3:q>=.75?2:1,first=!save.pstars[pn],bonus=first?30+st*10:5;
-    save.coins+=bonus;save.pstars[pn]=Math.max(st,save.pstars[pn]||0);save.pins=Math.min(PINS.length,Math.max(save.pins,pn+1));store();sfx('win');
+    save.coins+=bonus;save.pstars[pn]=Math.max(st,save.pstars[pn]||0);stat('wins');save.pins=Math.min(PINS.length,Math.max(save.pins,pn+1));checkAch();store();sfx('win');
     for(let i=0;i<110;i++)parts.push({x:R()*36,y:hero.y-12+R()*8,vx:R()*30-15,vy:-12-R()*24,r:R()*6,vr:R()*16-8,l:1.4+R(),c:COL[R()*4|0],z:.7+R()*.7});
     ended=1.7;const last=pn===PINS.length;
     after=()=>dialog({title:last?'Alle Rätsel gelöst!':'Gerettet!',low:1,html:starHtml(st),text:`+${bonus} Münzen.`,btn:[last?['Zur Karte',openMap]:['Stäbe '+(pn+1),()=>startPins(pn+1)],last?['Nochmal',()=>startPins(pn),'low']:['Zur Karte',openMap,'low']]})}
@@ -333,7 +335,7 @@ function drawPins(){
   each('W','#1a5fc4',1.02);each('W','#3f9bf5',.8);each('W','#a9dcff',.42,-.32,top);each('W','#6db8ff',.3+Math.sin(now*3)*.06,0,o=>o.v===0&&o.jx>0);
   each('L','#b3200c',1.02);each('L','#f4581a',.8);each('L',`hsl(36 100% ${54+Math.sin(now*4)*4}%)`,.75+Math.sin(now*2.6)*.12,0,o=>o.v<2);each('L','#ffdf6a',.42,-.3,top);
   for(const o of grains)if(o.t==='G'||o.t==='S'||o.t==='C'){const z=o.t==='C'?1.5:o.z,a=o.px+.5+o.jx*.6+(o.y&1?.2:-.2),b=o.py+.5+o.jy*.6;if(o.t==='C')g.globalAlpha=Math.min(1,o.life*2);g.drawImage(o.t==='G'?goldPic:o.t==='C'?coal:rocks[o.v],a-z/2,b-z/2,z,z);g.globalAlpha=1}
-  for(const p of pins){if(p.off>=30)continue;const[a,b,c,d]=p.seg,q=p.off,X=p.side==='l'?-q:p.side==='r'?q:0,Y=p.side==='u'?-q:0;g.globalAlpha=Math.max(0,1-q/22);const pulse=pn===1&&!p.out?Math.sin(now*5)*.12:0;rod(g,a+X,b+Y,c+X,d+Y,1.15+pulse);g.globalAlpha=1}
+  for(const p of pins){if(p.off>=30)continue;const[a,b,c,d]=p.seg,q=p.off,X=p.side==='l'?-q:p.side==='r'?q:0,Y=p.side==='u'?-q:0;g.globalAlpha=Math.max(0,1-q/22);const pulse=pn===1&&!p.out?Math.sin(now*5)*.12:0;rod(g,a+X,b+Y,c+X,d+Y,1.15+pulse+(p===selPin?.25+Math.sin(now*8)*.1:0));g.globalAlpha=1}
   for(const f of fx){const q=f.l/f.d,p=1-q;if(f.t==='steam')oval(g,`rgba(235,245,250,${q*.5})`,f.x+Math.sin(f.x*9+p*3),f.y-p*7,f.r*(1+p));else if(f.t==='boom'){g.globalAlpha=q;oval(g,'#d8ff8a',f.x,f.y,f.r*(.5+p*.6));g.globalAlpha=1}}
   g.restore();
   for(const p of parts){g.globalAlpha=Math.min(1,p.l*3);g.save();g.translate(p.x,p.y);g.rotate(p.r);fillP(g,p.c,[[-p.z*.6,-p.z*.4],[p.z*.6,-p.z*.2],[p.z*.1,p.z*.6]]);g.restore()}g.globalAlpha=1}
