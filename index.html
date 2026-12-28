@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Königsflucht</title>
-<meta name="claude:search" content="Königsflucht, a tap-to-blast puzzle adventure in German. The player taps groups of matching blocks so rubble drains out of a shaft and a cartoon king can escape before spikes, ice, fire or a slime monster reach him. Four illustrated worlds on a level map, rockets, bombs, rainbow orbs, boosters, coins, stars and music. Similar to rescue-the-king match puzzles and collapse games.">
+<meta name="claude:search" content="Königsflucht, a tap-to-blast puzzle adventure in German. The player taps groups of matching blocks so rubble drains out of a shaft and a cartoon king can escape before spikes, ice, fire or a slime monster reach him. Four illustrated worlds on a level map, pull-the-pin puzzles with lava, water, gold and monsters, rockets, bombs, rainbow orbs, boosters, coins, stars and music. Similar to rescue-the-king match puzzles, pull the pin and collapse games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
 <section id="map">
   <div id="hero"><canvas id="hc" aria-hidden="true"></canvas><h1>Königsflucht</h1>
     <div class="purse"><span class="pill"><i class="coin"></i><b class="coins">0</b></span><span class="pill"><i class="st">★</i><b id="allstars">0</b></span></div>
-    <button id="play" class="big"></button></div>
+    <div class="plays"><button id="play" class="big"></button><button id="playpins" class="big alt"></button></div></div>
   <div id="worlds"></div>
 </section>
 <section id="game" hidden>
@@ -20,5 +20,5 @@
   <footer id="boost"></footer>
 </section>
 <div id="ov" hidden><div id="dlg" role="dialog" aria-modal="true" aria-labelledby="ot"></div></div>
-<script src="art.js"></script><script src="game.js"></script>
+<script src="art.js"></script><script src="pins.js"></script><script src="game.js"></script>
 </body></html>

@@ -2,7 +2,7 @@ const $=i=>document.getElementById(i),R=Math.random,cv=$('c'),g=cv.getContext('2
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- saved progress ----------
-let save={lv:1,stars:{},coins:100,boost:[2,2,2],music:true,sfx:true};
+let save={lv:1,stars:{},coins:100,boost:[2,2,2],pins:1,pstars:{},music:true,sfx:true};
 try{const o=JSON.parse(localStorage.getItem('kf-save')||'null');if(o)save={...save,...o};else save.lv=Math.max(1,+localStorage.getItem('kf-level')||1)}catch(e){}
 function store(){try{localStorage.setItem('kf-save',JSON.stringify(save))}catch(e){}document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
 
@@ -42,7 +42,7 @@ function music(){ // small step sequencer, runs from the frame loop
     const h=hash(s16+(bar%4===3?31:0),(bar>>1)%2+THEMES.indexOf(theme)*7);
     if(s16%2===0&&h>.32||h>.9){const f=root*2*2**(theme.scale[h*8|0]/12)/2**(ch/12);tone(f,.28,'triangle',f,.055,at);tone(f*2,.12,'sine',f*2,.02,at)}
     nextNote+=hot?.108:.142;step++}}
-document.addEventListener('visibilitychange',()=>{if(!ac)return;document.hidden?ac.suspend().catch(()=>{}):ac.resume().catch(()=>{});if(document.hidden&&state==='play'&&!paused)pauseDlg()});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;document.hidden?ac.suspend().catch(()=>{}):ac.resume().catch(()=>{});if(document.hidden&&screen_==='game'&&state==='play'&&!paused)pauseDlg()});
 addEventListener('pointerdown',audio,true);addEventListener('click',audio,true);
 
 // ---------- level ----------
@@ -63,7 +63,7 @@ const TIPS={
  21:['Willkommen im Drachenvulkan','Eisenkisten halten zwei Treffer aus. Spezialsteine helfen dir.',()=>TILES.iron],
  31:['Willkommen im Schleimsumpf','Schleim breitet sich aus, wenn du ihn in Ruhe lässt. Zerstöre ihn schnell!',()=>TILES.goo]};
 
-const solid=(x,y)=>x<0||x>=W||y<0||y>=H||(y<TOP?solidMap[y*W+x]:y>=H-B*board[x>>2].length);
+const solid=(x,y)=>x<0||x>=W||y<0||y>=H||(screen_==='pins'?psol[y*W+x]:y<TOP?solidMap[y*W+x]:y>=H-B*board[x>>2].length);
 const free=(x,y)=>!solid(x,y)&&!grid[y*W+x];
 const mx=x=>flip?W-x:x;
 
@@ -80,9 +80,10 @@ function startLevel(n){
   for(let y=0;y<TOP;y++)for(let x=0;x<W;x++)if(!solidMap[y*W+x])addGrain(x,y,y);
   for(let i=0;i<8+n%5;i++)grains[R()*grains.length|0].gold=1;
   reserve=cfg.reserve;total=grains.length+reserve;T=cfg.T;t=0;idle=0;hint=null;kx=17.6;door=0;shake=0;flash=0;msg=null;gold=0;tool=null;freeze=0;gooT=0;wx=33.5;tick=0;ended=0;paused=false;state='ready';screen_='game';
-  const r=document.documentElement.style;for(const[k,v]of Object.entries({dark:theme.dark,deep:theme.deep,mid:theme.mid,rim:theme.css,wall:wall(theme)}))r.setProperty('--'+k,v);
+  applyTheme();$('stars').hidden=false;
   $('lv').textContent='Level '+lv;$('map').hidden=true;$('game').hidden=false;$('ov').hidden=true;boosters();store();
   if(!sim){size();const q=TIPS[n];if(q&&n>=save.lv)dialog({title:q[0],pic:q[2](),text:q[1],btn:[['Los geht’s',()=>{}]]})}}
+function applyTheme(){const r=document.documentElement.style;for(const[k,v]of Object.entries({dark:theme.dark,deep:theme.deep,mid:theme.mid,rim:theme.css,wall:wall(theme)}))r.setProperty('--'+k,v)}
 function addGrain(x,y,py){const o={x,y,px:x,py,v:R()*8|0,jx:R()*.4-.2,jy:R()*.4-.2,z:1.35+R()*.45};grid[y*W+x]=o;grains.push(o);return o}
 
 // ---------- blocks ----------
@@ -166,19 +167,20 @@ function stepSand(){
     const x=y&1?i:W-1-i,o=grid[y*W+x];if(!o)continue;let nx=x,ny=y;const d=R()<.5?1:-1;
     if(free(x,y+1))ny++;else if(free(x+d,y+1)&&free(x+d,y)){nx+=d;ny++}else if(free(x-d,y+1)&&free(x-d,y)){nx-=d;ny++}
     else{const q=dropDir(x,y);if(!q)continue;nx+=q}
-    grid[y*W+x]=null;grid[ny*W+nx]=o;o.x=nx;o.y=ny}
+    o.moved=1;o.fall=ny>y?(o.fall||0)+1:0;grid[y*W+x]=null;grid[ny*W+nx]=o;o.x=nx;o.y=ny}
+  for(const o of grains){if(!o.moved)o.fall=0;o.moved=0}
   for(let x=0;x<W&&reserve>0;x++)if(free(x,0)){const o=addGrain(x,0,-2);if(R()<.012)o.gold=1;reserve--}
   for(let i=grains.length;i--;){const o=grains[i];if(o.gold&&o.y>TOP+1&&(state==='play'||state==='win')){grid[o.y*W+o.x]=null;grains.splice(i,1);gold++;save.coins++;store();sfx('coin');if(!sim){fx.push({t:'plus',x:o.px,y:o.py,l:.9,d:.9});shards(o.px,o.py,'#ffe07a',6,.6)}}}}
 const left=()=>{let n=reserve;for(const o of grains)if(o.y<28)n++;return n};
 
 // ---------- input ----------
-cv.addEventListener('pointerdown',e=>{if(paused||!$('ov').hidden)return;const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/s-1,y=(e.clientY-b.top)/s-1;if(x>=0&&x<W&&y>=TOP&&y<H)tap(x/B|0,(H-y)/B|0)});
+cv.addEventListener('pointerdown',e=>{if(paused||!$('ov').hidden)return;const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/s-1,y=(e.clientY-b.top)/s-1;if(screen_==='pins')tapPins(x,y+V0);else if(x>=0&&x<W&&y>=TOP&&y<H)tap(x/B|0,(H-y)/B|0)});
 const BO=[
  ['Hammer','Tippe auf einen Block',60,'<path d="M17 14 6 30" stroke="#a5642c" stroke-width="5" stroke-linecap="round"/><path d="m9 5 17 11-4 7L5 12z" fill="#c9d3dd" stroke="#4a535d" stroke-width="2" stroke-linejoin="round"/><path d="m10 8 14 9" stroke="#fff" stroke-width="2"/>'],
  ['Dynamit','Tippe auf die Mitte',90,'<g stroke="#7d0d16" stroke-width="2"><rect x="5" y="11" width="8" height="20" rx="2" fill="#e3202f"/><rect x="21" y="11" width="8" height="20" rx="2" fill="#e3202f"/><rect x="13" y="9" width="8" height="22" rx="2" fill="#ff5560"/></g><path d="M4 18h26v5H4z" fill="#ffd548"/><path d="M17 9c0-6 6-7 8-4" fill="none" stroke="#fff0c8" stroke-width="2"/><circle cx="26" cy="5" r="3" fill="#ffb21c"/>'],
  ['Eiszeit','',75,'<g stroke="#bfeeff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M17 3v28M5 10l24 14M29 10 5 24"/><path d="m13 6 4 4 4-4M13 28l4-4 4 4M5 15l5-2-1-5M29 19l-5 2 1 5M29 15l-5-2 1-5M5 19l5 2-1 5" stroke-width="2"/></g>']];
 function boosters(){$('boost').innerHTML=BO.map((b,i)=>`<button class="bo${tool===i?' on':''}" data-i="${i}" aria-label="${b[0]}, ${save.boost[i]?save.boost[i]+' übrig':'kaufen für '+b[2]+' Münzen'}"><svg viewBox="0 0 34 34">${b[3]}</svg>${save.boost[i]?'×'+save.boost[i]:'<i class="coin"></i>'+b[2]}</button>`).join('')}
-$('boost').onclick=e=>{const b=e.target.closest('.bo');if(!b||paused||(state!=='play'&&state!=='ready'))return;const i=+b.dataset.i;
+$('boost').onclick=e=>{if(e.target.id==='again'){sfx('click');startPins(pn);return}const b=e.target.closest('.bo');if(!b||paused||(state!=='play'&&state!=='ready'))return;const i=+b.dataset.i;
   if(!save.boost[i]){if(save.coins<BO[i][2]){say('Zu wenig Münzen');sfx('no')}else{save.coins-=BO[i][2];save.boost[i]++;say(BO[i][0]+' gekauft');sfx('coin')}}
   else if(i===2){if(state==='ready')state='play';save.boost[2]--;freeze=7;say('Eiszeit!');sfx('freeze');flash=.5}
   else{tool=tool===i?null:i;sfx('click');if(tool!==null)say(BO[i][1])}
@@ -192,9 +194,10 @@ function dialog({title,text='',html='',pic,btn,low}){
   for(const[l,f,c,off]of btn){const b=document.createElement('button');b.className='big '+(c||'');b.textContent=l;b.disabled=!!off;b.onclick=()=>{sfx('click');$('ov').hidden=true;paused=false;f()};d.append(b)}
   d.style.animation='none';d.offsetWidth;d.style.animation='';$('ov').hidden=false}
 function pauseDlg(){
-  dialog({title:'Pause',html:'<div class="tog"><button data-k="music">Musik</button><button data-k="sfx">Töne</button></div>',btn:[['Weiter',()=>{}],['Neu starten',()=>startLevel(lv),'alt'],['Zur Karte',openMap,'low']]});
+  dialog({title:'Pause',html:'<div class="tog"><button data-k="music">Musik</button><button data-k="sfx">Töne</button></div>',btn:[['Weiter',()=>{}],['Neu starten',()=>screen_==='pins'?startPins(pn):startLevel(lv),'alt'],['Zur Karte',openMap,'low']]});
   document.querySelectorAll('.tog button').forEach(b=>{const f=()=>b.setAttribute('aria-pressed',save[b.dataset.k]);f();b.onclick=()=>{save[b.dataset.k]=!save[b.dataset.k];store();f();sfx('click')}})}
 $('pause').onclick=()=>{if(state==='play'||state==='ready')pauseDlg()};
+const starHtml=st=>`<div class="s3" role="img" aria-label="${st} von 3 Sternen">${[1,2,3].map(i=>`<i class="${i<=st?'on':''}">★</i>`).join('')}</div>`;
 const starsNow=()=>t/T<.45?3:t/T<.75?2:1;
 function end(win){
   state=win?'win':'lose';hint=null;tool=null;boosters();
@@ -202,33 +205,37 @@ function end(win){
     const st=starsNow(),bonus=10+st*10;save.coins+=bonus;save.stars[lv]=Math.max(st,save.stars[lv]||0);const first=lv>=save.lv;save.lv=Math.max(save.lv,lv+1);
     let gift='';if(first&&lv%5===0){const i=(lv/5)%3;save.boost[i]++;gift=` Geschenk: 1 × ${BO[i][0]}.`}store();
     sfx('win');if(!sim)for(let i=0;i<110;i++)parts.push({x:R()*36,y:18+R()*8,vx:R()*30-15,vy:-12-R()*24,r:R()*6,vr:R()*16-8,l:1.4+R(),c:COL[R()*4|0],z:.7+R()*.7});
-    ended=1.9;after=()=>dialog({title:'Gerettet!',low:1,html:`<div class="s3" role="img" aria-label="${st} von 3 Sternen">${[1,2,3].map(i=>`<i class="${i<=st?'on':''}">★</i>`).join('')}</div>`,text:`+${bonus+gold} Münzen.${gift}`,btn:[['Level '+(lv+1),()=>startLevel(lv+1)],['Zur Karte',openMap,'low']]})}
+    ended=1.9;after=()=>dialog({title:'Gerettet!',low:1,html:starHtml(st),text:`+${bonus+gold} Münzen.${gift}`,btn:[['Level '+(lv+1),()=>startLevel(lv+1)],['Zur Karte',openMap,'low']]})}
   else{sfx('lose');kick(1.3);ended=1.7;after=()=>dialog({title:{spikes:'Autsch!',ice:'Eingefroren!',fire:'Zu heiß!',slime:'Verschluckt!'}[theme.threat],low:1,text:`Noch ${Math.round(100*left()/total)} % Geröll waren übrig.`,btn:[['Weiterspielen (80 Münzen)',()=>{save.coins-=80;store();state='play';t=T*.45;freeze=2},'alt',save.coins<80],['Nochmal',()=>startLevel(lv)],['Zur Karte',openMap,'low']]})}}
 let after=null;
 function openMap(){
   screen_='map';state='idle';paused=false;$('game').hidden=true;$('map').hidden=false;$('ov').hidden=true;theme=THEMES[((save.lv-1)/10|0)%4];
   document.documentElement.style.setProperty('--dark',theme.dark);document.documentElement.style.setProperty('--rim',theme.css);
   const n=Math.max(4,Math.ceil(save.lv/10)),X=i=>50+30*Math.sin(i*1.15),Y=i=>62+i*90;
-  $('worlds').innerHTML=Array.from({length:n},(_,w)=>{const th=THEMES[w%4];let p='';for(let i=-.4;i<=9.6;i+=.1)p+=`${X(i).toFixed(1)},${Y(i).toFixed(0)} `;
+  $('worlds').innerHTML=pinSection()+Array.from({length:n},(_,w)=>{const th=THEMES[w%4];let p='';for(let i=-.4;i<=9.6;i+=.1)p+=`${X(i).toFixed(1)},${Y(i).toFixed(0)} `;
     return`<div class="world" style='background:linear-gradient(#0000,${th.dark}cc),${wall(th).replace(th.brick+' ','')},${th.brick}'><h2 class="wname">${th.name}${w>3?' '+(w/4+1|0):''}</h2><div class="path"><svg viewBox="0 0 100 940" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"><polyline points="${p}" stroke="${th.dark}" stroke-width="26" vector-effect="non-scaling-stroke"/><polyline points="${p}" stroke="${th.css}" stroke-width="7" stroke-dasharray="2 17" vector-effect="non-scaling-stroke"/></g></svg>${Array.from({length:10},(_,i)=>{const l=w*10+i+1,st=save.stars[l]||0,o=l<=save.lv;return`<button class="node${l===save.lv?' now':''}" data-l="${l}" style="left:${X(i)}%;top:${Y(i)}px" ${o?'':'disabled'} aria-label="Level ${l}${o?`, ${st} Sterne`:', gesperrt'}">${l}${o&&l<save.lv?`<span>${[1,2,3].map(k=>`<i class="${k<=st?'on':''}">★</i>`).join('')}</span>`:''}</button>`}).join('')}</div></div>`}).join('');
-  $('play').textContent=(save.lv>1?'Weiter: ':'Spielen: ')+'Level '+save.lv;$('allstars').textContent=Object.values(save.stars).reduce((a,b)=>a+b,0);$('map').scrollTop=0;store()}
-$('worlds').onclick=e=>{const b=e.target.closest('.node');if(b){sfx('click');startLevel(+b.dataset.l)}};
+  $('play').textContent='Level '+save.lv;$('playpins').textContent='Stäbe '+save.pins;$('allstars').textContent=[...Object.values(save.stars),...Object.values(save.pstars)].reduce((a,b)=>a+b,0);$('map').scrollTop=0;store()}
+function pinSection(){const t={brick:'#7a5cc4',line:'#4a3390'};return`<div class="world" style='background:${wall(t)}'><h2 class="wname">Stäbe ziehen</h2><div class="pgrid">${PINS.map((_,i)=>{const l=i+1,st=save.pstars[l]||0,o=l<=save.pins;return`<button class="node${l===save.pins&&!st?' now':''}" data-p="${l}" ${o?'':'disabled'} aria-label="Stab-Rätsel ${l}${o?`, ${st} Sterne`:', gesperrt'}">${l}${st?`<span>${[1,2,3].map(k=>`<i class="${k<=st?'on':''}">★</i>`).join('')}</span>`:''}</button>`}).join('')}</div></div>`}
+$('worlds').onclick=e=>{const b=e.target.closest('.node');if(b){sfx('click');b.dataset.p?startPins(+b.dataset.p):startLevel(+b.dataset.l)}};
+$('playpins').onclick=()=>{sfx('click');startPins(save.pins)};
 $('play').onclick=()=>{sfx('click');startLevel(save.lv)};
 
 // ---------- pictures at the current size ----------
-let peb=[],goldPic,tiles={},back;
+let peb=[],rocks=[],coal,goldPic,tiles={},back;
 const sprite=(w,h,f)=>{const c=document.createElement('canvas');c.width=Math.ceil(w*s*dpr);c.height=Math.ceil(h*s*dpr);const x=c.getContext('2d');x.scale(s*dpr,s*dpr);f(x);return c};
 const stone=(h,sat,l,i)=>x=>{x.translate(.9,.9);x.rotate(i*.8);const G=x.createRadialGradient(-.2,-.28,.05,0,0,.86);G.addColorStop(0,`hsl(${h} ${sat}% ${Math.min(98,l+18)}%)`);G.addColorStop(.55,`hsl(${h} ${sat}% ${l}%)`);G.addColorStop(1,`hsl(${h} ${sat}% ${Math.max(6,l-34)}%)`);x.fillStyle=G;
   x.beginPath();for(let a=0;a<9;a++){const q=a/9*TAU,r=.72+hash(a,i)*.13;x[a?'lineTo':'moveTo'](Math.cos(q)*r,Math.sin(q)*r*.86)}x.closePath();x.lineJoin='round';x.lineWidth=.12;x.strokeStyle=G;x.stroke();x.fill()};
 function build(){
   peb=Array.from({length:8},(_,i)=>sprite(1.8,1.8,stone(...theme.peb(i),i)));goldPic=sprite(1.8,1.8,x=>{x.save();stone(44,95,58,3)(x);x.restore();fillP(x,'#fff',[[.6,.35],[.7,.6],[.95,.7],[.7,.8],[.6,1.05],[.5,.8],[.25,.7],[.5,.6]])});
   tiles={};for(let k=0;k<4;k++)tiles[k]=sprite(B,B,TILES.icon(k));for(const k in TILES)if(k!=='icon')tiles[k]=sprite(B,B,TILES[k]);
-  back=sprite(W+2,H+2,x=>sceneArt(x,shape,flip))}
+  rocks=Array.from({length:8},(_,i)=>sprite(1.8,1.8,stone(28,14,40+i*3,i)));coal=sprite(1.8,1.8,stone(15,12,26,2));
+  back=sprite(W+2,(screen_==='pins'?VH:H)+2,x=>screen_==='pins'?pinArt(x):sceneArt(x,shape,flip))}
 function size(){
   dpr=Math.min(2.5,devicePixelRatio||1);
   if(screen_==='map'){hc.width=hc.clientWidth*dpr;hc.height=hc.clientHeight*dpr;return}
   const m=cv.parentElement,w=m.clientWidth,h=m.clientHeight;if(!w||!h)return;
-  s=Math.min(w/(W+2),h/(H+2),14);cv.width=(W+2)*s*dpr;cv.height=(H+2)*s*dpr;cv.style.width=(W+2)*s+'px';cv.style.height=(H+2)*s+'px';build()}
+  const pin=screen_==='pins';if(pin)pinView(w,h);else s=Math.min(w/(W+2),h/(H+2),14);const hh=(pin?VH:H)+2;
+  cv.width=(W+2)*s*dpr;cv.height=hh*s*dpr;cv.style.width=(W+2)*s+'px';cv.style.height=hh*s+'px';build()}
 const ro=new ResizeObserver(size);ro.observe(cv.parentElement);ro.observe(hc);
 
 // ---------- draw ----------
@@ -295,8 +302,8 @@ function update(dt){
   if(ended>0&&(ended-=dt)<=0&&!sim)after();
   if(!sim){$('bar').firstChild.style.width=Math.min(100,100*(1-Math.max(0,n-5)/(total-48)))+'%';$('game').querySelector('main').classList.toggle('danger',state==='play'&&t/T>.72);const q=starsNow();[...$('stars').children].forEach((e,i)=>e.classList.toggle('on',i<q))}}
 let last=0;
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(screen_==='map'){now+=dt;drawHero()}else{update(dt);draw()}music();requestAnimationFrame(frame)}
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(screen_==='map'){now+=dt;drawHero()}else if(screen_==='pins'){updatePins(dt);drawPins()}else{update(dt);draw()}music();requestAnimationFrame(frame)}
 openMap();size();
 // A new version reloads open pages: come back into the same level
-const hot=window.claude?.hot,boot=d=>{if(d?.lv)startLevel(d.lv)};hot?.snapshot?.(()=>({lv:screen_==='game'?lv:0}));if(hot?.ready)hot.ready(boot);
+const hot=window.claude?.hot,boot=d=>{if(d?.pin)startPins(d.pin);else if(d?.lv)startLevel(d.lv)};hot?.snapshot?.(()=>({lv:screen_==='game'?lv:0,pin:screen_==='pins'?pn:0}));if(hot?.ready)hot.ready(boot);
 requestAnimationFrame(frame);

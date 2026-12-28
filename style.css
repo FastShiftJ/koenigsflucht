@@ -20,10 +20,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #hc{position:absolute;inset:0;width:100%;height:100%}
 h1{position:absolute;left:0;right:0;top:54px;margin:0;text-align:center;font-size:clamp(44px,13vw,72px);line-height:1;color:#ffd548;-webkit-text-stroke:8px #5a2410;paint-order:stroke fill;text-shadow:0 6px 0 #2b1009}
 .purse{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between}
-#play{position:absolute;left:50%;bottom:18px;width:min(280px,80%);margin-left:max(-140px,-40%);font-size:24px;animation:beat 1.6s ease-in-out infinite}
+.plays{position:absolute;left:16px;right:16px;bottom:18px;display:flex;gap:12px;max-width:460px;margin:auto}
+.plays .big{flex:1;font-size:24px}#play{animation:beat 1.6s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.05)}}
 .world{position:relative;border-bottom:5px solid #0006}
 .wname{position:relative;z-index:1;margin:0;padding:22px 16px 0;text-align:center;font-size:32px;line-height:1.1;color:#fff;-webkit-text-stroke:6px #0009;paint-order:stroke fill}
+.pgrid{display:grid;grid-template-columns:repeat(4,66px);gap:32px 5%;justify-content:center;padding:24px 16px 46px;max-width:460px;margin:auto}.pgrid .node{position:relative;margin:0}
 .path{position:relative;height:940px;max-width:460px;margin:auto}
 .path svg{position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;width:66px;height:66px;margin:-33px;border-radius:50%;font-size:27px;color:#fff;text-shadow:0 2px 0 #0007;background:radial-gradient(circle at 35% 25%,#ffe58c,#f2a51c 60%);box-shadow:inset 0 0 0 4px #fff5,0 6px 0 #8f5a0c,0 10px 12px #0007}
@@ -47,7 +49,7 @@ main::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;b
 main.danger::after{animation:warn .7s ease-in-out infinite alternate}@keyframes warn{to{opacity:.8}}
 #c{display:block;touch-action:none}
 .bo{position:relative;flex:1;max-width:124px;height:50px;border-radius:15px;background:var(--mid);box-shadow:inset 0 2px 0 #fff3,0 3px 0 var(--deep);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900}
-.bo svg{width:34px;height:34px}.bo.on{background:#ffd548;color:#3a1a00}
+.bo.wide{max-width:260px;font-size:18px}.bo svg{width:34px;height:34px}.bo.on{background:#ffd548;color:#3a1a00}
 .bo .coin{width:16px;height:16px;margin-right:-4px}
 
 #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#0008;z-index:5}

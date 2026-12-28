@@ -9,6 +9,7 @@ Ein Puzzle-Spiel für den Browser, gemacht fürs Handy: Tippe auf Gruppen gleich
 ## Inhalt
 
 - Vier Welten mit je 10 Leveln, danach endlos weiter
+- Zwölf Stab-Rätsel: Stäbe in der richtigen Reihenfolge ziehen, mit Lava, Wasser, Gold, Felsen und Schleimmonstern
 - Spezialsteine: Rakete (ab 5 Blöcken), Bombe (ab 7), Regenbogenkugel (ab 9), auch kombinierbar
 - Hindernisse: Holzkisten, Eisenkisten, Eis und Schleim
 - Booster: Hammer, Dynamit, Eiszeit
@@ -22,4 +23,5 @@ Ein Puzzle-Spiel für den Browser, gemacht fürs Handy: Tippe auf Gruppen gleich
 | `index.html` | Seitengerüst |
 | `style.css` | Karte, Menüs und Leisten |
 | `art.js` | Welten, Schachtformen und alle Zeichnungen (Canvas) |
+| `pins.js` | Stab-Rätsel: Karten, Regeln und Zeichnungen |
 | `game.js` | Spiellogik, Geröll, Level, Ton und Steuerung |
